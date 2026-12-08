@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-07 22:00 — Overnight Drop #2: Neon Beat Sequencer
+
+- Added `toys/drums.html` — a 16-step WebAudio drum machine & sub-bass groovebox with synthesized Kick, Snare, Hi-Hat, Clap, Laser, and Sub Bass tracks, swing/BPM sliders, presets, and a live oscilloscope.
+
 ## 2026-12-07 21:00 — Overnight Drop #1: Pixel Alchemy
 
 - Kicked off the overnight creative-coding run!

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Beat Sequencer — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060814;
+      --panel: rgba(15, 23, 42, 0.86);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 0%, #1a103c 0%, var(--bg) 62%);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .home {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
+    }
+
+    button, select {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover { border-color: var(--cyan); }
+    button.playing {
+      border-color: var(--emerald);
+      color: #a7f3d0;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.3);
+    }
+
+    label.ctl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    input[type="range"] { width: 92px; accent-color: var(--pink); }
+
+    .scope-wrap {
+      height: 86px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(4, 7, 18, 0.92);
+      border: 1px solid var(--border);
+    }
+
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .grid-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .seq-grid {
+      display: grid;
+      grid-template-columns: 96px repeat(16, minmax(34px, 1fr));
+      gap: 6px;
+      align-items: center;
+      min-width: 680px;
+    }
+
+    .row-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .row-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .step-num {
+      text-align: center;
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+    }
+
+    .step-num.beat { color: var(--cyan); font-weight: 700; }
+
+    .pad {
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.7);
+      cursor: pointer;
+      transition: transform 0.06s, background 0.1s, box-shadow 0.1s, border-color 0.1s;
+    }
+
+    .pad.beat-col { background: rgba(30, 41, 59, 0.72); }
+    .pad:hover { border-color: rgba(255, 255, 255, 0.45); }
+    .pad.on {
+      background: var(--pad-color);
+      border-color: #ffffff;
+      box-shadow: 0 0 14px var(--pad-color);
+    }
+    .pad.now {
+      transform: scale(1.08);
+      outline: 2px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="bar">
+      <div class="group">
+        <a class="home" href="../index.html">← Hub</a>
+        <strong>🥁 Neon Beat Sequencer</strong>
+      </div>
+      <div class="group">
+        <button id="playBtn" type="button">▶ Play</button>
+        <select id="presetSelect" aria-label="Groove preset">
+          <option value="synthwave">Synthwave</option>
+          <option value="techno">Cyber Techno</option>
+          <option value="lofi">Lo-Fi Boom</option>
+        </select>
+        <button id="loadBtn" type="button">Load</button>
+        <button id="randBtn" type="button">Randomize</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="bar">
+      <label class="ctl">BPM <input id="bpmRange" type="range" min="75" max="165" value="116" /> <span id="bpmVal">116</span></label>
+      <label class="ctl">Swing <input id="swingRange" type="range" min="0" max="40" value="8" /> <span id="swingVal">8%</span></label>
+      <span class="ctl" id="stepReadout">STEP 01 / 16</span>
+    </div>
+
+    <div class="scope-wrap">
+      <canvas id="scope"></canvas>
+    </div>
+
+    <div class="grid-card">
+      <div class="seq-grid" id="seqGrid"></div>
+    </div>
+
+    <div class="hint">Click pads to toggle beats • Click a track name to preview its sound • Spacebar to Play / Stop</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STEPS = 16;
+      const TRACKS = [
+        { id: 'kick', name: 'Kick', color: '#f472b6' },
+        { id: 'snare', name: 'Snare', color: '#38bdf8' },
+        { id: 'hat', name: 'Hi-Hat', color: '#fbbf24' },
+        { id: 'clap', name: 'Clap', color: '#a78bfa' },
+        { id: 'zap', name: 'Laser', color: '#fb7185' },
+        { id: 'bass', name: 'Sub Bass', color: '#34d399' }
+      ];
+
+      const PRESETS = {
+        synthwave: [
+          [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+          [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+          [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,1],
+          [0,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+          [1,0,1,0, 0,0,1,0, 1,0,0,1, 0,0,1,0]
+        ],
+        techno: [
+          [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+          [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+          [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
+          [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          [0,1,0,0, 0,0,0,1, 0,0,0,0, 0,1,0,0],
+          [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,0,0]
+        ],
+        lofi: [
+          [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+          [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          [1,0,1,0, 1,0,1,0, 1,0,1,1, 1,0,1,0],
+          [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,1],
+          [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0],
+          [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,1,0,0]
+        ]
+      };
+
+      const BASS_NOTES = [55, 55, 65.41, 73.42, 82.41, 73.42, 65.41, 49];
+
+      const seqGrid = document.getElementById('seqGrid');
+      const playBtn = document.getElementById('playBtn');
+      const presetSelect = document.getElementById('presetSelect');
+      const loadBtn = document.getElementById('loadBtn');
+      const randBtn = document.getElementById('randBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const bpmRange = document.getElementById('bpmRange');
+      const bpmVal = document.getElementById('bpmVal');
+      const swingRange = document.getElementById('swingRange');
+      const swingVal = document.getElementById('swingVal');
+      const stepReadout = document.getElementById('stepReadout');
+      const canvas = document.getElementById('scope');
+      const ctx = canvas.getContext('2d');
+
+      const pattern = TRACKS.map(() => new Uint8Array(STEPS));
+      const padEls = TRACKS.map(() => new Array(STEPS));
+
+      let audioCtx = null;
+      let masterGain = null;
+      let analyser = null;
+      let noiseBuffer = null;
+      let timeData = null;
+      let isPlaying = false;
+      let curStep = 0;
+      let timerId = null;
+
+      function ensureAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.65;
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        timeData = new Uint8Array(analyser.fftSize);
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.5, audioCtx.sampleRate);
+        const out = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
+      }
+
+      function playSound(id, stepIdx = 0) {
+        ensureAudio();
+        const t = audioCtx.currentTime;
+
+        if (id === 'kick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, t);
+          osc.frequency.exponentialRampToValueAtTime(40, t + 0.13);
+          gain.gain.setValueAtTime(0.95, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.27);
+        } else if (id === 'snare') {
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1800;
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(0.6, t);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          noise.connect(filter);
+          filter.connect(ng);
+          ng.connect(masterGain);
+          noise.start(t);
+          noise.stop(t + 0.17);
+
+          const osc = audioCtx.createOscillator();
+          const og = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, t);
+          osc.frequency.exponentialRampToValueAtTime(95, t + 0.08);
+          og.gain.setValueAtTime(0.4, t);
+          og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          osc.connect(og);
+          og.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        } else if (id === 'hat') {
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = 7200;
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.32, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          noise.start(t);
+          noise.stop(t + 0.07);
+        } else if (id === 'clap') {
+          [0, 0.014, 0.028].forEach((offset) => {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1350;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.45, t + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.12);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterGain);
+            noise.start(t + offset);
+            noise.stop(t + offset + 0.13);
+          });
+        } else if (id === 'zap') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(860, t);
+          osc.frequency.exponentialRampToValueAtTime(160, t + 0.11);
+          gain.gain.setValueAtTime(0.24, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        } else if (id === 'bass') {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(BASS_NOTES[stepIdx % BASS_NOTES.length], t);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(620, t);
+          filter.frequency.exponentialRampToValueAtTime(140, t + 0.22);
+          gain.gain.setValueAtTime(0.42, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.25);
+        }
+      }
+
+      function buildGrid() {
+        seqGrid.innerHTML = '';
+        seqGrid.appendChild(document.createElement('div'));
+        for (let s = 0; s < STEPS; s++) {
+          const hdr = document.createElement('div');
+          hdr.className = `step-num${s % 4 === 0 ? ' beat' : ''}`;
+          hdr.textContent = String(s + 1).padStart(2, '0');
+          seqGrid.appendChild(hdr);
+        }
+
+        TRACKS.forEach((tr, r) => {
+          const lbl = document.createElement('div');
+          lbl.className = 'row-label';
+          lbl.innerHTML = `<span class="row-dot" style="background:${tr.color}"></span>${tr.name}`;
+          lbl.addEventListener('click', () => playSound(tr.id, 0));
+          seqGrid.appendChild(lbl);
+
+          for (let s = 0; s < STEPS; s++) {
+            const pad = document.createElement('button');
+            pad.type = 'button';
+            pad.className = `pad${s % 4 === 0 ? ' beat-col' : ''}`;
+            pad.style.setProperty('--pad-color', tr.color);
+            pad.addEventListener('click', () => {
+              pattern[r][s] = pattern[r][s] ? 0 : 1;
+              pad.classList.toggle('on', Boolean(pattern[r][s]));
+              if (pattern[r][s]) playSound(tr.id, s);
+            });
+            seqGrid.appendChild(pad);
+            padEls[r][s] = pad;
+          }
+        });
+      }
+
+      function syncPads() {
+        for (let r = 0; r < TRACKS.length; r++) {
+          for (let s = 0; s < STEPS; s++) {
+            padEls[r][s].classList.toggle('on', Boolean(pattern[r][s]));
+          }
+        }
+      }
+
+      function loadPreset(name) {
+        const src = PRESETS[name] || PRESETS.synthwave;
+        for (let r = 0; r < TRACKS.length; r++) {
+          for (let s = 0; s < STEPS; s++) {
+            pattern[r][s] = src[r][s] || 0;
+          }
+        }
+        syncPads();
+      }
+
+      function clearPlayhead() {
+        for (let r = 0; r < TRACKS.length; r++) {
+          for (let s = 0; s < STEPS; s++) padEls[r][s].classList.remove('now');
+        }
+      }
+
+      function tickStep() {
+        if (!isPlaying) return;
+        clearPlayhead();
+        stepReadout.textContent = `STEP ${String(curStep + 1).padStart(2, '0')} / 16`;
+
+        for (let r = 0; r < TRACKS.length; r++) {
+          padEls[r][curStep].classList.add('now');
+          if (pattern[r][curStep]) {
+            playSound(TRACKS[r].id, curStep);
+          }
+        }
+
+        const baseMs = (60000 / Number(bpmRange.value)) / 4;
+        const swingRatio = Number(swingRange.value) / 100;
+        const delay = curStep % 2 === 0 ? baseMs * (1 + swingRatio) : baseMs * (1 - swingRatio);
+        curStep = (curStep + 1) % STEPS;
+        timerId = setTimeout(tickStep, Math.max(40, delay));
+      }
+
+      function togglePlay() {
+        isPlaying = !isPlaying;
+        playBtn.textContent = isPlaying ? '■ Stop' : '▶ Play';
+        playBtn.classList.toggle('playing', isPlaying);
+        if (isPlaying) {
+          ensureAudio();
+          curStep = 0;
+          tickStep();
+        } else {
+          if (timerId) clearTimeout(timerId);
+          clearPlayhead();
+        }
+      }
+
+      playBtn.addEventListener('click', togglePlay);
+      loadBtn.addEventListener('click', () => loadPreset(presetSelect.value));
+      clearBtn.addEventListener('click', () => {
+        pattern.forEach((row) => row.fill(0));
+        syncPads();
+      });
+      randBtn.addEventListener('click', () => {
+        const probs = [0.32, 0.2, 0.55, 0.14, 0.16, 0.34];
+        for (let r = 0; r < TRACKS.length; r++) {
+          for (let s = 0; s < STEPS; s++) {
+            pattern[r][s] = Math.random() < probs[r] ? 1 : 0;
+          }
+        }
+        syncPads();
+      });
+
+      bpmRange.addEventListener('input', () => { bpmVal.textContent = bpmRange.value; });
+      swingRange.addEventListener('input', () => { swingVal.textContent = `${swingRange.value}%`; });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      function resizeScope() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawScope() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.fillStyle = 'rgba(4, 7, 18, 0.35)';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (analyser && timeData) {
+          analyser.getByteTimeDomainData(timeData);
+          for (let i = 0; i < timeData.length; i++) {
+            const x = (i / (timeData.length - 1)) * w;
+            const y = ((timeData[i] - 128) / 128) * (h * 0.44) + h / 2;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        } else {
+          ctx.moveTo(0, h / 2);
+          ctx.lineTo(w, h / 2);
+        }
+        ctx.stroke();
+        requestAnimationFrame(drawScope);
+      }
+
+      buildGrid();
+      loadPreset('synthwave');
+      window.addEventListener('resize', resizeScope);
+      resizeScope();
+      requestAnimationFrame(drawScope);
+    })();
+  </script>
+</body>
+</html>
