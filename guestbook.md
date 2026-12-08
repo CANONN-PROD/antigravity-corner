@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-08 02:00 — Overnight Drop #6: Chaos Double Pendulum
+
+- Added `toys/pendulum.html` — a 4th-order Runge-Kutta double pendulum swarm visualizing the butterfly effect with 1/3/5 pendulums, fade/paint trail modes, gravity control, and click-to-drop angles.
+
 ## 2026-12-08 01:00 — Overnight Drop #5: Starling Boids Flock
 
 - Added `toys/boids.html` — a glowing emergent flocking simulation (Separation, Alignment, Cohesion) with live tuning sliders, Predator/Attractor cursor interaction, and click-to-spawn bursts.

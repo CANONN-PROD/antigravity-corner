@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chaos Double Pendulum — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #040712;
+      --panel: rgba(15, 23, 42, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: fit-content;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .home {
+      text-decoration: none;
+      color: var(--cyan);
+      font-weight: 600;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    button, select {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover { border-color: var(--cyan); }
+    button.active { border-color: var(--pink); color: #fbcfe8; }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 70px; accent-color: var(--pink); }
+
+    .hint {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="hud">
+    <a class="home" href="../index.html">← Hub</a>
+    <strong>🦋 Chaos Pendulum</strong>
+    <select id="countSelect" aria-label="Pendulum count">
+      <option value="1">1 Pendulum</option>
+      <option value="3">3 (Butterfly Effect)</option>
+      <option value="5" selected>5 (Chaos Swarm)</option>
+    </select>
+    <button id="trailBtn" type="button">Trails: Fade</button>
+    <label>Gravity <input id="gravRange" type="range" min="2" max="22" value="10" /></label>
+    <button id="pauseBtn" type="button">Pause</button>
+    <button id="resetBtn" type="button">New Drop</button>
+  </div>
+
+  <div class="hint">5 pendulums start 0.002 rad apart and diverge into chaos • Click anywhere to re-drop • Space to Pause</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const countSelect = document.getElementById('countSelect');
+      const trailBtn = document.getElementById('trailBtn');
+      const gravRange = document.getElementById('gravRange');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const PALETTE = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa'];
+
+      let width = 0;
+      let height = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let L1 = 150;
+      let L2 = 150;
+      let pendulums = [];
+      let permanentTrails = false;
+      let paused = false;
+
+      // Offscreen trail layer
+      const trailCanvas = document.createElement('canvas');
+      const tctx = trailCanvas.getContext('2d');
+
+      function clearTrails() {
+        tctx.fillStyle = '#040712';
+        tctx.fillRect(0, 0, width, height);
+      }
+
+      function spawnPendulums(baseA1, baseA2) {
+        const count = Number(countSelect.value);
+        const a1 = baseA1 ?? (Math.PI * 0.62 + (Math.random() - 0.5) * 0.65);
+        const a2 = baseA2 ?? (Math.PI * 0.85 + (Math.random() - 0.5) * 0.85);
+        pendulums = [];
+        for (let i = 0; i < count; i++) {
+          pendulums.push({
+            a1: a1 + i * 0.0022,
+            a2: a2 + i * 0.0018,
+            v1: 0,
+            v2: 0,
+            px: null,
+            py: null,
+            color: PALETTE[i % PALETTE.length]
+          });
+        }
+        clearTrails();
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        trailCanvas.width = Math.floor(width * dpr);
+        trailCanvas.height = Math.floor(height * dpr);
+        tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const arm = Math.min(width, height) * 0.22;
+        L1 = Math.max(75, Math.min(185, arm));
+        L2 = L1;
+        spawnPendulums();
+      }
+
+      function derivatives(a1, a2, v1, v2, g) {
+        const m1 = 1;
+        const m2 = 1;
+        const l1 = 1;
+        const l2 = 1;
+        const delta = a1 - a2;
+        const sinD = Math.sin(delta);
+        const cosD = Math.cos(delta);
+        const den = 2 * m1 + m2 - m2 * Math.cos(2 * delta);
+
+        const acc1 =
+          (-g * (2 * m1 + m2) * Math.sin(a1) -
+            m2 * g * Math.sin(a1 - 2 * a2) -
+            2 * sinD * m2 * (v2 * v2 * l2 + v1 * v1 * l1 * cosD)) /
+          (l1 * den);
+
+        const acc2 =
+          (2 * sinD * (v1 * v1 * l1 * (m1 + m2) + g * (m1 + m2) * Math.cos(a1) + v2 * v2 * l2 * m2 * cosD)) /
+          (l2 * den);
+
+        return [v1, v2, acc1, acc2];
+      }
+
+      function rk4Step(p, dt, g) {
+        const k1 = derivatives(p.a1, p.a2, p.v1, p.v2, g);
+        const k2 = derivatives(
+          p.a1 + 0.5 * dt * k1[0],
+          p.a2 + 0.5 * dt * k1[1],
+          p.v1 + 0.5 * dt * k1[2],
+          p.v2 + 0.5 * dt * k1[3],
+          g
+        );
+        const k3 = derivatives(
+          p.a1 + 0.5 * dt * k2[0],
+          p.a2 + 0.5 * dt * k2[1],
+          p.v1 + 0.5 * dt * k2[2],
+          p.v2 + 0.5 * dt * k2[3],
+          g
+        );
+        const k4 = derivatives(
+          p.a1 + dt * k3[0],
+          p.a2 + dt * k3[1],
+          p.v1 + dt * k3[2],
+          p.v2 + dt * k3[3],
+          g
+        );
+
+        p.a1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+        p.a2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        p.v1 += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+        p.v2 += (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+
+        // Gentle energy stabilization against numerical blowup
+        p.v1 *= 0.9999;
+        p.v2 *= 0.9999;
+      }
+
+      function loop() {
+        const ox = width / 2;
+        const oy = height * 0.44;
+        const g = Number(gravRange.value);
+
+        if (!paused) {
+          if (!permanentTrails) {
+            tctx.fillStyle = 'rgba(4, 7, 18, 0.045)';
+            tctx.fillRect(0, 0, width, height);
+          }
+
+          for (let sub = 0; sub < 3; sub++) {
+            for (const p of pendulums) {
+              rk4Step(p, 0.014, g);
+              const x1 = ox + L1 * Math.sin(p.a1);
+              const y1 = oy + L1 * Math.cos(p.a1);
+              const x2 = x1 + L2 * Math.sin(p.a2);
+              const y2 = y1 + L2 * Math.cos(p.a2);
+
+              if (p.px !== null) {
+                tctx.strokeStyle = p.color;
+                tctx.lineWidth = permanentTrails ? 1.25 : 2.1;
+                tctx.globalAlpha = permanentTrails ? 0.55 : 0.85;
+                tctx.beginPath();
+                tctx.moveTo(p.px, p.py);
+                tctx.lineTo(x2, y2);
+                tctx.stroke();
+                tctx.globalAlpha = 1;
+              }
+              p.px = x2;
+              p.py = y2;
+            }
+          }
+        }
+
+        // Composite trail canvas onto main canvas
+        ctx.drawImage(trailCanvas, 0, 0, width, height);
+
+        // Draw rods & bobs
+        for (const p of pendulums) {
+          const x1 = ox + L1 * Math.sin(p.a1);
+          const y1 = oy + L1 * Math.cos(p.a1);
+          const x2 = x1 + L2 * Math.sin(p.a2);
+          const y2 = y1 + L2 * Math.cos(p.a2);
+
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(x1, y1, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.arc(x2, y2, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Pivot anchor
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        requestAnimationFrame(loop);
+      }
+
+      countSelect.addEventListener('change', () => spawnPendulums());
+      resetBtn.addEventListener('click', () => spawnPendulums());
+
+      trailBtn.addEventListener('click', () => {
+        permanentTrails = !permanentTrails;
+        trailBtn.textContent = permanentTrails ? 'Trails: Paint' : 'Trails: Fade';
+        trailBtn.classList.toggle('active', permanentTrails);
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const ox = width / 2;
+        const oy = height * 0.44;
+        const angle = Math.atan2(e.clientX - ox, e.clientY - oy);
+        spawnPendulums(angle, angle + 0.5);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          paused = !paused;
+          pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+        }
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
