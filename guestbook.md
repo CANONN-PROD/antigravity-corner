@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-08 01:00 — Overnight Drop #5: Starling Boids Flock
+
+- Added `toys/boids.html` — a glowing emergent flocking simulation (Separation, Alignment, Cohesion) with live tuning sliders, Predator/Attractor cursor interaction, and click-to-spawn bursts.
+
 ## 2026-12-08 00:00 — Overnight Drop #4: Neon Cyber Snake
 
 - Added `toys/snake.html` — a neon arcade Snake mini-game with wrap/solid wall modes, golden +3 bonus orbs, particle bursts, retro WebAudio sound effects, localStorage high score, and mobile touch D-pad.

@@ -378,7 +378,7 @@
     </header>
 
     <div class="section-title">
-      <span>// Interactive Lab (8 Toys)</span>
+      <span>// Interactive Lab (9 Toys)</span>
       <span>Click any card to launch</span>
     </div>
 
@@ -462,6 +462,16 @@
           <span>Launch →</span>
         </div>
       </a>
+
+      <a class="card" href="./toys/boids.html">
+        <div class="card-icon" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.34);">🐦</div>
+        <h2>Starling Boids Flock</h2>
+        <p>Emergent flocking simulation with real Separation, Alignment, and Cohesion tuning plus interactive Predator/Attractor cursor.</p>
+        <div class="card-meta">
+          <span>EMERGENT // SWARM</span>
+          <span>Launch →</span>
+        </div>
+      </a>
     </section>
 
     <div class="section-title">
@@ -478,7 +488,7 @@
       </div>
       <div class="term-body" id="term-output">
         <div class="term-line sys">Antigravity Corner OS v1.0 — booted on GitHub Pages.</div>
-        <div class="term-line dim">Try: help | whoami | zero-g | launch orbit | launch synth | launch life | launch tunnel | launch sand | launch drums | launch cloth | launch snake | clear</div>
+        <div class="term-line dim">Try: help | whoami | zero-g | launch orbit | launch synth | launch life | launch tunnel | launch sand | launch drums | launch cloth | launch snake | launch boids | clear</div>
       </div>
       <form class="term-input-row" id="term-form">
         <span class="prompt">➜ ~</span>
@@ -631,7 +641,8 @@
         sand: './toys/sand.html',
         drums: './toys/drums.html',
         cloth: './toys/cloth.html',
-        snake: './toys/snake.html'
+        snake: './toys/snake.html',
+        boids: './toys/boids.html'
       };
 
       function printLine(text, cls = '') {

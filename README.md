@@ -32,4 +32,5 @@ A zero-dependency creative-coding sandbox running live on GitHub Pages.
 | [`toys/drums.html`](./toys/drums.html) | [Neon Beat Sequencer](https://canonn-prod.github.io/antigravity-corner/toys/drums.html) | 16-step WebAudio drum machine & sub-bass groovebox with presets and oscilloscope |
 | [`toys/cloth.html`](./toys/cloth.html) | [Tearable Cloth](https://canonn-prod.github.io/antigravity-corner/toys/cloth.html) | Verlet cloth physics with wind gusts, tension glow, Zero-G, and drag/slice cutting |
 | [`toys/snake.html`](./toys/snake.html) | [Neon Cyber Snake](https://canonn-prod.github.io/antigravity-corner/toys/snake.html) | Neon arcade Snake with golden bonus orbs, particle bursts, WebAudio SFX, and high scores |
+| [`toys/boids.html`](./toys/boids.html) | [Starling Boids](https://canonn-prod.github.io/antigravity-corner/toys/boids.html) | Emergent flocking simulation with live Alignment/Cohesion/Separation sliders & cursor modes |
 | [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |
