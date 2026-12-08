@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-07 23:00 — Overnight Drop #3: Tearable Cloth Physics
+
+- Added `toys/cloth.html` — a Verlet integration cloth simulation with tension-colored neon strands, wind gusts, Zero-G mode, unpin-all curtain drop, and right-click/Cut-tool slicing.
+
 ## 2026-12-07 22:00 — Overnight Drop #2: Neon Beat Sequencer
 
 - Added `toys/drums.html` — a 16-step WebAudio drum machine & sub-bass groovebox with synthesized Kick, Snare, Hi-Hat, Clap, Laser, and Sub Bass tracks, swing/BPM sliders, presets, and a live oscilloscope.

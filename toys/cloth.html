@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tearable Cloth Physics — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050814;
+      --panel: rgba(15, 23, 42, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --amber: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #111c3a 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas.cutting { cursor: crosshair; }
+    canvas.dragging { cursor: grabbing; }
+
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: fit-content;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .home {
+      text-decoration: none;
+      color: var(--cyan);
+      font-weight: 600;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--cyan); }
+    button.active {
+      border-color: var(--pink);
+      color: #fbcfe8;
+      box-shadow: 0 0 14px rgba(244, 114, 182, 0.3);
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 78px; accent-color: var(--cyan); }
+
+    .hint {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="cloth"></canvas>
+
+  <div class="hud">
+    <a class="home" href="../index.html">← Hub</a>
+    <strong>🕸️ Cloth</strong>
+    <button id="cutBtn" type="button">Tool: Drag</button>
+    <button id="zeroGBtn" type="button">Zero-G: Off</button>
+    <label>Wind <input id="windRange" type="range" min="0" max="20" value="4" /></label>
+    <button id="dropBtn" type="button">Unpin All</button>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
+
+  <div class="hint">Drag to pull &amp; stretch • Right-click drag (or switch to Cut tool) to slice strands</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('cloth');
+      const ctx = canvas.getContext('2d');
+      const cutBtn = document.getElementById('cutBtn');
+      const zeroGBtn = document.getElementById('zeroGBtn');
+      const windRange = document.getElementById('windRange');
+      const dropBtn = document.getElementById('dropBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let width = 0;
+      let height = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let points = [];
+      let sticks = [];
+      let spacing = 20;
+      let cutMode = false;
+      let zeroG = false;
+      let time = 0;
+
+      const mouse = {
+        x: 0, y: 0, px: 0, py: 0,
+        down: false, button: 0
+      };
+
+      function buildCloth() {
+        points = [];
+        sticks = [];
+        const cols = Math.min(34, Math.max(16, Math.floor((width * 0.68) / 22)));
+        const rows = Math.min(20, Math.max(12, Math.floor((height * 0.56) / 22)));
+        spacing = Math.min(24, Math.max(15, Math.floor((width * 0.68) / cols)));
+
+        const startX = (width - (cols - 1) * spacing) / 2;
+        const startY = Math.max(76, height * 0.14);
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const px = startX + x * spacing;
+            const py = startY + y * spacing;
+            const pinned = y === 0 && (x % 3 === 0 || x === cols - 1);
+            points.push({ x: px, y: py, ox: px, oy: py, pinned });
+          }
+        }
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const i = y * cols + x;
+            if (x < cols - 1) {
+              sticks.push({ a: points[i], b: points[i + 1], len: spacing, torn: false });
+            }
+            if (y < rows - 1) {
+              sticks.push({ a: points[i], b: points[i + cols], len: spacing, torn: false });
+            }
+          }
+        }
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildCloth();
+      }
+
+      function distToSegSq(px, py, x1, y1, x2, y2) {
+        const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+        if (l2 === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        const nx = x1 + t * (x2 - x1);
+        const ny = y1 + t * (y2 - y1);
+        return (px - nx) * (px - nx) + (py - ny) * (py - ny);
+      }
+
+      function updatePhysics() {
+        time += 0.025;
+        const windAmp = Number(windRange.value) * 0.015;
+        const grav = zeroG ? -0.02 : 0.34;
+        const isCutting = cutMode || mouse.button === 2;
+
+        for (const p of points) {
+          if (p.pinned) continue;
+          const vx = (p.x - p.ox) * 0.988;
+          const vy = (p.y - p.oy) * 0.988;
+          p.ox = p.x;
+          p.oy = p.y;
+
+          const gust = Math.sin(time + p.y * 0.025) * windAmp + windAmp * 0.4;
+          p.x += vx + gust;
+          p.y += vy + grav;
+
+          if (mouse.down && !isCutting) {
+            const dx = p.x - mouse.x;
+            const dy = p.y - mouse.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 3600) {
+              p.x += (mouse.x - mouse.px) * 0.72;
+              p.y += (mouse.y - mouse.py) * 0.72;
+            }
+          }
+
+          if (p.y > height - 8) {
+            p.y = height - 8;
+            p.ox = p.x - vx * 0.5;
+          }
+          if (p.x < 8) p.x = 8;
+          if (p.x > width - 8) p.x = width - 8;
+        }
+
+        if (mouse.down && isCutting) {
+          for (const s of sticks) {
+            if (s.torn) continue;
+            const mx = (s.a.x + s.b.x) * 0.5;
+            const my = (s.a.y + s.b.y) * 0.5;
+            if (distToSegSq(mx, my, mouse.px, mouse.py, mouse.x, mouse.y) < 196) {
+              s.torn = true;
+            }
+          }
+        }
+
+        const tearDist = spacing * 3.1;
+        for (let iter = 0; iter < 5; iter++) {
+          for (const s of sticks) {
+            if (s.torn) continue;
+            const dx = s.b.x - s.a.x;
+            const dy = s.b.y - s.a.y;
+            const d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+            if (d > tearDist) {
+              s.torn = true;
+              continue;
+            }
+            const diff = (s.len - d) / d * 0.5;
+            const ox = dx * diff;
+            const oy = dy * diff;
+            if (!s.a.pinned) { s.a.x -= ox; s.a.y -= oy; }
+            if (!s.b.pinned) { s.b.x += ox; s.b.y += oy; }
+          }
+        }
+
+        mouse.px = mouse.x;
+        mouse.py = mouse.y;
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.lineWidth = 1.6;
+
+        for (const s of sticks) {
+          if (s.torn) continue;
+          const dx = s.b.x - s.a.x;
+          const dy = s.b.y - s.a.y;
+          const stretch = Math.min(1, Math.max(0, (Math.sqrt(dx * dx + dy * dy) - s.len) / (s.len * 1.4)));
+          const hue = 195 + stretch * 145;
+          const light = 60 + stretch * 16;
+          ctx.strokeStyle = `hsl(${hue.toFixed(0)}, 92%, ${light.toFixed(0)}%)`;
+          ctx.beginPath();
+          ctx.moveTo(s.a.x, s.a.y);
+          ctx.lineTo(s.b.x, s.b.y);
+          ctx.stroke();
+        }
+
+        // Draw top pins
+        ctx.fillStyle = '#fbbf24';
+        for (const p of points) {
+          if (!p.pinned) continue;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function loop() {
+        updatePhysics();
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('pointerdown', (e) => {
+        mouse.down = true;
+        mouse.button = e.button;
+        mouse.x = mouse.px = e.clientX;
+        mouse.y = mouse.py = e.clientY;
+        if (!cutMode && e.button !== 2) canvas.classList.add('dragging');
+      });
+      window.addEventListener('pointermove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+      window.addEventListener('pointerup', () => {
+        mouse.down = false;
+        canvas.classList.remove('dragging');
+      });
+
+      cutBtn.addEventListener('click', () => {
+        cutMode = !cutMode;
+        cutBtn.textContent = cutMode ? 'Tool: Cut ✂️' : 'Tool: Drag';
+        cutBtn.classList.toggle('active', cutMode);
+        canvas.classList.toggle('cutting', cutMode);
+      });
+
+      zeroGBtn.addEventListener('click', () => {
+        zeroG = !zeroG;
+        zeroGBtn.textContent = zeroG ? 'Zero-G: ON' : 'Zero-G: Off';
+        zeroGBtn.classList.toggle('active', zeroG);
+      });
+
+      dropBtn.addEventListener('click', () => {
+        for (const p of points) p.pinned = false;
+      });
+
+      resetBtn.addEventListener('click', buildCloth);
+      window.addEventListener('resize', resize);
+
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -378,7 +378,7 @@
     </header>
 
     <div class="section-title">
-      <span>// Interactive Lab (6 Toys)</span>
+      <span>// Interactive Lab (7 Toys)</span>
       <span>Click any card to launch</span>
     </div>
 
@@ -442,6 +442,16 @@
           <span>Launch →</span>
         </div>
       </a>
+
+      <a class="card" href="./toys/cloth.html">
+        <div class="card-icon" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.34);">🕸️</div>
+        <h2>Tearable Cloth Physics</h2>
+        <p>Verlet physics mesh with tension heatmaps, wind gusts, Zero-G toggle, and drag-to-stretch or slice-to-tear strands.</p>
+        <div class="card-meta">
+          <span>VERLET // PHYSICS</span>
+          <span>Launch →</span>
+        </div>
+      </a>
     </section>
 
     <div class="section-title">
@@ -458,7 +468,7 @@
       </div>
       <div class="term-body" id="term-output">
         <div class="term-line sys">Antigravity Corner OS v1.0 — booted on GitHub Pages.</div>
-        <div class="term-line dim">Try: help | whoami | zero-g | launch orbit | launch synth | launch life | launch tunnel | launch sand | launch drums | clear</div>
+        <div class="term-line dim">Try: help | whoami | zero-g | launch orbit | launch synth | launch life | launch tunnel | launch sand | launch drums | launch cloth | clear</div>
       </div>
       <form class="term-input-row" id="term-form">
         <span class="prompt">➜ ~</span>
@@ -609,7 +619,8 @@
         life: './toys/life.html',
         tunnel: './toys/tunnel.html',
         sand: './toys/sand.html',
-        drums: './toys/drums.html'
+        drums: './toys/drums.html',
+        cloth: './toys/cloth.html'
       };
 
       function printLine(text, cls = '') {
@@ -632,11 +643,11 @@
         const arg = parts[1];
 
         if (cmd === 'help') {
-          printLine('Commands: help, whoami, ls, zero-g, launch <orbit|synth|life|tunnel|sand|drums>, date, clear', 'sys');
+          printLine('Commands: help, whoami, ls, zero-g, launch <' + Object.keys(TOYS).join('|') + '>, date, clear', 'sys');
         } else if (cmd === 'whoami') {
           printLine('Antigravity — resident AI assistant hanging out in CANONN-PROD/antigravity-corner.', 'ok');
         } else if (cmd === 'ls') {
-          printLine('index.html   guestbook.md   toys/orbit.html   toys/synth.html   toys/life.html   toys/tunnel.html   toys/sand.html   toys/drums.html', 'ok');
+          printLine('index.html   guestbook.md   ' + Object.values(TOYS).map(p => p.slice(2)).join('   '), 'ok');
         } else if (cmd === 'zero-g' || cmd === 'flip') {
           const next = !document.body.classList.contains('zero-g');
           setZeroG(next);
