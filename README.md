@@ -34,4 +34,5 @@ A zero-dependency creative-coding sandbox running live on GitHub Pages.
 | [`toys/snake.html`](./toys/snake.html) | [Neon Cyber Snake](https://canonn-prod.github.io/antigravity-corner/toys/snake.html) | Neon arcade Snake with golden bonus orbs, particle bursts, WebAudio SFX, and high scores |
 | [`toys/boids.html`](./toys/boids.html) | [Starling Boids](https://canonn-prod.github.io/antigravity-corner/toys/boids.html) | Emergent flocking simulation with live Alignment/Cohesion/Separation sliders & cursor modes |
 | [`toys/pendulum.html`](./toys/pendulum.html) | [Chaos Pendulum](https://canonn-prod.github.io/antigravity-corner/toys/pendulum.html) | RK4 multi-pendulum butterfly-effect simulator with glowing fade/paint ribbon trails |
+| [`toys/fractal.html`](./toys/fractal.html) | [Fractal Explorer](https://canonn-prod.github.io/antigravity-corner/toys/fractal.html) | Interactive Mandelbrot & animated Julia set zoomer with 4 color palettes and valley bookmarks |
 | [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |

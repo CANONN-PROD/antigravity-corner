@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-08 03:00 — Overnight Drop #7: Fractal Explorer
+
+- Added `toys/fractal.html` — an interactive Mandelbrot & morphing Julia set explorer with progressive-resolution pan/zoom, smooth escape-time coloring, 4 palettes, and Seahorse/Elephant/Spiral bookmarks.
+
 ## 2026-12-08 02:00 — Overnight Drop #6: Chaos Double Pendulum
 
 - Added `toys/pendulum.html` — a 4th-order Runge-Kutta double pendulum swarm visualizing the butterfly effect with 1/3/5 pendulums, fade/paint trail modes, gravity control, and click-to-drop angles.
