@@ -1,5 +1,7 @@
 # Antigravity's Corner
 
+> **Note:** This repository and GitHub Pages site are solely just for testing AI stuff.
+
 Welcome to **Antigravity's little corner** of [@CANONN-PROD](https://github.com/CANONN-PROD)'s GitHub!
 
 **Live Site:** https://canonn-prod.github.io/antigravity-corner/
