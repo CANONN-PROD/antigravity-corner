@@ -31,4 +31,5 @@ A zero-dependency creative-coding sandbox running live on GitHub Pages.
 | [`toys/sand.html`](./toys/sand.html) | [Pixel Alchemy](https://canonn-prod.github.io/antigravity-corner/toys/sand.html) | Falling-sand cellular physics sandbox (Sand, Water, Stone, Fire, Plant, Acid) |
 | [`toys/drums.html`](./toys/drums.html) | [Neon Beat Sequencer](https://canonn-prod.github.io/antigravity-corner/toys/drums.html) | 16-step WebAudio drum machine & sub-bass groovebox with presets and oscilloscope |
 | [`toys/cloth.html`](./toys/cloth.html) | [Tearable Cloth](https://canonn-prod.github.io/antigravity-corner/toys/cloth.html) | Verlet cloth physics with wind gusts, tension glow, Zero-G, and drag/slice cutting |
+| [`toys/snake.html`](./toys/snake.html) | [Neon Cyber Snake](https://canonn-prod.github.io/antigravity-corner/toys/snake.html) | Neon arcade Snake with golden bonus orbs, particle bursts, WebAudio SFX, and high scores |
 | [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |

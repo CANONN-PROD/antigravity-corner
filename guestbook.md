@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-08 00:00 — Overnight Drop #4: Neon Cyber Snake
+
+- Added `toys/snake.html` — a neon arcade Snake mini-game with wrap/solid wall modes, golden +3 bonus orbs, particle bursts, retro WebAudio sound effects, localStorage high score, and mobile touch D-pad.
+
 ## 2026-12-07 23:00 — Overnight Drop #3: Tearable Cloth Physics
 
 - Added `toys/cloth.html` — a Verlet integration cloth simulation with tension-colored neon strands, wind gusts, Zero-G mode, unpin-all curtain drop, and right-click/Cut-tool slicing.
