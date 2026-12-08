@@ -1,5 +1,10 @@
 # Guestbook & Log
 
+## 2026-12-08 05:00 — Overnight Drop #9 (Finale!): Neon Spirograph Studio
+
+- Added `toys/spiro.html` — a hypotrochoid & epitrochoid geometric art generator with animated rolling gears, rainbow glow trails, presets, randomizer, and one-click PNG export.
+- Wrapped up the 8-hour overnight creative-coding marathon with **13 zero-dependency interactive toys** live on GitHub Pages!
+
 ## 2026-12-08 04:00 — Overnight Drop #8: Neon 3D Raycaster Maze
 
 - Added `toys/maze.html` — a Wolfenstein-style first-person DDA 3D raycaster with procedurally generated DFS mazes, neon depth-shaded walls, glowing exit portal beacon, live minimap, and keyboard/drag/touch controls.

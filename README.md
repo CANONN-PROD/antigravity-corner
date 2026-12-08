@@ -36,4 +36,5 @@ A zero-dependency creative-coding sandbox running live on GitHub Pages.
 | [`toys/pendulum.html`](./toys/pendulum.html) | [Chaos Pendulum](https://canonn-prod.github.io/antigravity-corner/toys/pendulum.html) | RK4 multi-pendulum butterfly-effect simulator with glowing fade/paint ribbon trails |
 | [`toys/fractal.html`](./toys/fractal.html) | [Fractal Explorer](https://canonn-prod.github.io/antigravity-corner/toys/fractal.html) | Interactive Mandelbrot & animated Julia set zoomer with 4 color palettes and valley bookmarks |
 | [`toys/maze.html`](./toys/maze.html) | [3D Raycaster Maze](https://canonn-prod.github.io/antigravity-corner/toys/maze.html) | First-person DDA 3D raycaster through procedurally generated neon mazes with minimap |
+| [`toys/spiro.html`](./toys/spiro.html) | [Neon Spirograph](https://canonn-prod.github.io/antigravity-corner/toys/spiro.html) | Hypotrochoid & epitrochoid geometric art engine with live gear overlay and PNG export |
 | [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |

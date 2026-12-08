@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Spirograph Studio — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #040612;
+      --panel: rgba(15, 23, 42, 0.85);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --emerald: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: fit-content;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .home {
+      text-decoration: none;
+      color: var(--cyan);
+      font-weight: 600;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    button, select {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover { border-color: var(--cyan); }
+    button.active { border-color: var(--pink); color: #fbcfe8; }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    input[type="range"] { width: 64px; accent-color: var(--pink); }
+
+    .hint {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <a class="home" href="../index.html">← Hub</a>
+    <strong>🎨 Spirograph</strong>
+    <select id="presetSelect" aria-label="Preset">
+      <option value="lotus">Cosmic Lotus</option>
+      <option value="star">Neon Starburst</option>
+      <option value="knot">Quantum Knot</option>
+      <option value="ribbon">Epitrochoid Crown</option>
+    </select>
+    <label>R <input id="bigR" type="range" min="70" max="240" value="180" /></label>
+    <label>r <input id="smallR" type="range" min="14" max="150" value="65" /></label>
+    <label>d <input id="penD" type="range" min="15" max="190" value="115" /></label>
+    <label>Speed <input id="spdRange" type="range" min="1" max="18" value="6" /></label>
+    <button id="typeBtn" type="button">Hypo</button>
+    <button id="gearBtn" class="active" type="button">Gears: On</button>
+    <button id="randBtn" type="button">Random</button>
+    <button id="pauseBtn" type="button">Pause</button>
+    <button id="clearBtn" type="button">Clear</button>
+    <button id="saveBtn" type="button">Save PNG</button>
+  </div>
+
+  <div class="hint">Adjust R / r / d gears live or hit Random • Space to Pause • Save PNG exports your neon artwork</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const stage = document.getElementById('stage');
+      const ctx = stage.getContext('2d');
+      const presetSelect = document.getElementById('presetSelect');
+      const bigR = document.getElementById('bigR');
+      const smallR = document.getElementById('smallR');
+      const penD = document.getElementById('penD');
+      const spdRange = document.getElementById('spdRange');
+      const typeBtn = document.getElementById('typeBtn');
+      const gearBtn = document.getElementById('gearBtn');
+      const randBtn = document.getElementById('randBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const saveBtn = document.getElementById('saveBtn');
+
+      const artCanvas = document.createElement('canvas');
+      const actx = artCanvas.getContext('2d');
+
+      const PRESETS = {
+        lotus: { R: 180, r: 65, d: 115, epi: false },
+        star: { R: 205, r: 42, d: 145, epi: false },
+        knot: { R: 170, r: 105, d: 130, epi: false },
+        ribbon: { R: 112, r: 39, d: 92, epi: true }
+      };
+
+      let width = 0;
+      let height = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let epi = false;
+      let showGears = true;
+      let paused = false;
+      let theta = 0;
+      let hue = 195;
+      let lastX = null;
+      let lastY = null;
+
+      function clearArt() {
+        actx.fillStyle = '#040612';
+        actx.fillRect(0, 0, width, height);
+        theta = 0;
+        lastX = null;
+        lastY = null;
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        stage.width = Math.floor(width * dpr);
+        stage.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        artCanvas.width = Math.floor(width * dpr);
+        artCanvas.height = Math.floor(height * dpr);
+        actx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        clearArt();
+      }
+
+      function pointAt(t) {
+        const scale = Math.min(width, height) / 620;
+        const R = Number(bigR.value) * scale;
+        const r = Math.max(4, Number(smallR.value) * scale);
+        const d = Number(penD.value) * scale;
+        const cx = width / 2;
+        const cy = height / 2;
+
+        if (epi) {
+          const sum = R + r;
+          const k = sum / r;
+          const gx = cx + sum * Math.cos(t);
+          const gy = cy + sum * Math.sin(t);
+          const x = gx - d * Math.cos(k * t);
+          const y = gy - d * Math.sin(k * t);
+          return { x, y, gx, gy, R, r, cx, cy };
+        }
+        const diff = R - r;
+        const k = diff / r;
+        const gx = cx + diff * Math.cos(t);
+        const gy = cy + diff * Math.sin(t);
+        const x = gx + d * Math.cos(k * t);
+        const y = gy - d * Math.sin(k * t);
+        return { x, y, gx, gy, R, r, cx, cy };
+      }
+
+      function applyPreset(name) {
+        const p = PRESETS[name] || PRESETS.lotus;
+        bigR.value = p.R;
+        smallR.value = p.r;
+        penD.value = p.d;
+        epi = p.epi;
+        typeBtn.textContent = epi ? 'Epi' : 'Hypo';
+        typeBtn.classList.toggle('active', epi);
+        clearArt();
+      }
+
+      function loop() {
+        let cur = pointAt(theta);
+        if (!paused) {
+          const steps = Number(spdRange.value) * 3;
+          actx.lineWidth = 1.65;
+          for (let i = 0; i < steps; i++) {
+            theta += 0.022;
+            hue = (hue + 0.14) % 360;
+            cur = pointAt(theta);
+            if (lastX !== null) {
+              actx.strokeStyle = `hsla(${hue.toFixed(1)}, 95%, 64%, 0.78)`;
+              actx.beginPath();
+              actx.moveTo(lastX, lastY);
+              actx.lineTo(cur.x, cur.y);
+              actx.stroke();
+            }
+            lastX = cur.x;
+            lastY = cur.y;
+          }
+        }
+
+        ctx.drawImage(artCanvas, 0, 0, width, height);
+
+        if (showGears) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cur.cx, cur.cy, cur.R, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.beginPath();
+          ctx.arc(cur.gx, cur.gy, cur.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.7)';
+          ctx.beginPath();
+          ctx.moveTo(cur.gx, cur.gy);
+          ctx.lineTo(cur.x, cur.y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#f472b6';
+          ctx.beginPath();
+          ctx.arc(cur.x, cur.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      presetSelect.addEventListener('change', () => applyPreset(presetSelect.value));
+      [bigR, smallR, penD].forEach((el) => el.addEventListener('input', clearArt));
+
+      typeBtn.addEventListener('click', () => {
+        epi = !epi;
+        typeBtn.textContent = epi ? 'Epi' : 'Hypo';
+        typeBtn.classList.toggle('active', epi);
+        clearArt();
+      });
+
+      gearBtn.addEventListener('click', () => {
+        showGears = !showGears;
+        gearBtn.textContent = showGears ? 'Gears: On' : 'Gears: Off';
+        gearBtn.classList.toggle('active', showGears);
+      });
+
+      randBtn.addEventListener('click', () => {
+        epi = Math.random() < 0.35;
+        bigR.value = String(Math.floor((epi ? 85 : 135) + Math.random() * 90));
+        smallR.value = String(Math.floor(19 + Math.random() * 92));
+        penD.value = String(Math.floor(35 + Math.random() * 135));
+        typeBtn.textContent = epi ? 'Epi' : 'Hypo';
+        typeBtn.classList.toggle('active', epi);
+        hue = Math.random() * 360;
+        clearArt();
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      });
+
+      clearBtn.addEventListener('click', clearArt);
+
+      saveBtn.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `antigravity-spiro-${Date.now()}.png`;
+        a.href = artCanvas.toDataURL('image/png');
+        a.click();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          paused = !paused;
+          pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+        }
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      applyPreset('lotus');
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
