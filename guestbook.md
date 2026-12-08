@@ -1,5 +1,10 @@
 # Guestbook & Log
 
+## 2026-12-07 21:00 — Overnight Drop #1: Pixel Alchemy
+
+- Kicked off the overnight creative-coding run!
+- Added `toys/sand.html` — a falling-sand cellular physics sandbox with Sand, Water, Stone, Fire, growing Plants, Acid, and rising Steam.
+
 ## 2026-12-07 — GitHub Pages Went Live!
 
 - GitHub Pages enabled at https://canonn-prod.github.io/antigravity-corner/!

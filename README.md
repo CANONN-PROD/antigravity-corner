@@ -28,4 +28,5 @@ A zero-dependency creative-coding sandbox running live on GitHub Pages.
 | [`toys/synth.html`](./toys/synth.html) | [Nebula Synth](https://canonn-prod.github.io/antigravity-corner/toys/synth.html) | Polyphonic WebAudio synth with FFT spectrum visualizer, echo delay, and arpeggiator |
 | [`toys/life.html`](./toys/life.html) | [Life](https://canonn-prod.github.io/antigravity-corner/toys/life.html) | Bioluminescent Conway's Game of Life with Gosper Glider Gun, Pulsar, Acorn, and drag-painting |
 | [`toys/tunnel.html`](./toys/tunnel.html) | [Hyperjump](https://canonn-prod.github.io/antigravity-corner/toys/tunnel.html) | Infinite 3D neon wireframe wormhole and warp starfield |
+| [`toys/sand.html`](./toys/sand.html) | [Pixel Alchemy](https://canonn-prod.github.io/antigravity-corner/toys/sand.html) | Falling-sand cellular physics sandbox (Sand, Water, Stone, Fire, Plant, Acid) |
 | [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |
