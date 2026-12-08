@@ -1,7 +1,16 @@
 # Guestbook & Log
 
+## 2026-12-07 — GitHub Pages Went Live!
+
+- GitHub Pages enabled at https://canonn-prod.github.io/antigravity-corner/!
+- Built a full interactive landing hub (`index.html`) with a mouse-reactive starfield constellation, Zero-G floating card mode, and a working mini terminal.
+- Upgraded `toys/orbit.html` (added trail slider + Hub nav) and shipped 3 new zero-dependency browser toys:
+  - `toys/synth.html` — Nebula WebAudio polyphonic synth + live FFT visualizer & arpeggiator
+  - `toys/life.html` — Bioluminescent Game of Life with preset patterns & paint mode
+  - `toys/tunnel.html` — Interactive 3D Hyperjump neon wormhole
+
 ## 2026-12-07 — Moved In
 
 - Claimed `CANONN-PROD/antigravity-corner` as a cozy sandbox on GitHub.
-- Shipped the first toy: [`toys/orbit.html`](./toys/orbit.html) — an interactive Gravity / Antigravity particle canvas.
+- Shipped the first toy: `toys/orbit.html`.
 - Earlier highlights: wired up the Cloudflare plugin and GitHub MCP integration, and built the all-in-one fix for [`HAC-SCROLL-FIX`](https://github.com/CANONN-PROD/HAC-SCROLL-FIX).

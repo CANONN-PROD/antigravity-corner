@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperjump Tunnel — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --panel: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03040c;
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: move;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .home {
+      text-decoration: none;
+      color: var(--cyan);
+      font-weight: 600;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--violet); }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 88px; accent-color: var(--violet); }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="warp"></canvas>
+
+  <div class="hud">
+    <a class="home" href="../index.html">← Hub</a>
+    <strong>🌀 Hyperjump</strong>
+    <label>Warp <input id="speedRange" type="range" min="1" max="18" value="6" /></label>
+    <button id="themeBtn" type="button">Theme: Cyber</button>
+  </div>
+
+  <div class="hint">Move pointer to steer • Hold click/touch for Hyperjump boost</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('warp');
+      const ctx = canvas.getContext('2d');
+      const speedRange = document.getElementById('speedRange');
+      const themeBtn = document.getElementById('themeBtn');
+
+      const THEMES = [
+        { name: 'Cyber', hueStart: 190, hueSpan: 120 },
+        { name: 'Solar', hueStart: 15, hueSpan: 55 },
+        { name: 'Matrix', hueStart: 120, hueSpan: 45 },
+        { name: 'Prism', hueStart: 0, hueSpan: 360 }
+      ];
+
+      let themeIdx = 0;
+      let width = 0;
+      let height = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let steerX = 0;
+      let steerY = 0;
+      let targetX = 0;
+      let targetY = 0;
+      let boosting = false;
+      let t = 0;
+
+      const STARS = Array.from({ length: 220 }, () => ({
+        x: (Math.random() - 0.5) * 1800,
+        y: (Math.random() - 0.5) * 1800,
+        z: Math.random() * 1400 + 20
+      }));
+
+      const RINGS = Array.from({ length: 26 }, (_, i) => ({
+        z: (i + 1) * 56,
+        twist: i * 0.12
+      }));
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        targetX = ((e.clientX / width) - 0.5) * 260;
+        targetY = ((e.clientY / height) - 0.5) * 200;
+      });
+      window.addEventListener('pointerdown', () => { boosting = true; });
+      window.addEventListener('pointerup', () => { boosting = false; });
+
+      themeBtn.addEventListener('click', () => {
+        themeIdx = (themeIdx + 1) % THEMES.length;
+        themeBtn.textContent = `Theme: ${THEMES[themeIdx].name}`;
+      });
+
+      function step() {
+        const speed = Number(speedRange.value) * (boosting ? 2.6 : 1);
+        t += 0.014 * (boosting ? 2 : 1);
+        steerX += (targetX - steerX) * 0.07;
+        steerY += (targetY - steerY) * 0.07;
+
+        const cx = width / 2 + steerX;
+        const cy = height / 2 + steerY;
+        const fov = Math.min(width, height) * 0.72;
+        const theme = THEMES[themeIdx];
+
+        ctx.fillStyle = boosting ? 'rgba(3, 4, 12, 0.18)' : 'rgba(3, 4, 12, 0.34)';
+        ctx.fillRect(0, 0, width, height);
+
+        // Warp stars
+        for (const s of STARS) {
+          const prevZ = s.z;
+          s.z -= speed * 2.4;
+          if (s.z <= 12) {
+            s.x = (Math.random() - 0.5) * 1800;
+            s.y = (Math.random() - 0.5) * 1800;
+            s.z = 1400;
+            continue;
+          }
+          const px = cx + (s.x / prevZ) * fov;
+          const py = cy + (s.y / prevZ) * fov;
+          const sx = cx + (s.x / s.z) * fov;
+          const sy = cy + (s.y / s.z) * fov;
+          const alpha = Math.min(1, (1400 - s.z) / 900);
+          ctx.strokeStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(1, (1 - s.z / 1400) * 2.4);
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+
+        // Neon polygon wormhole rings
+        const sides = 8;
+        const baseRadius = 320;
+        for (const ring of RINGS) {
+          ring.z -= speed * 1.9;
+          if (ring.z <= 24) {
+            ring.z += RINGS.length * 56;
+          }
+          const scale = fov / ring.z;
+          const r = baseRadius * scale;
+          const depthRatio = 1 - ring.z / (RINGS.length * 56);
+          const hue = (theme.hueStart + depthRatio * theme.hueSpan + t * 25) % 360;
+          const alpha = Math.max(0.05, Math.min(0.95, depthRatio * 1.1));
+          const rot = t + ring.twist;
+
+          ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 95%, 62%, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(1, depthRatio * 3);
+          ctx.beginPath();
+          for (let i = 0; i <= sides; i++) {
+            const ang = rot + (i / sides) * Math.PI * 2;
+            const x = cx + Math.cos(ang) * r;
+            const y = cy + Math.sin(ang) * r;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(step);
+    })();
+  </script>
+</body>
+</html>

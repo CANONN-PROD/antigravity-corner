@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebula Synth — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070814;
+      --panel: rgba(15, 23, 42, 0.85);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --violet: #a78bfa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at top, #17153b 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, select {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover { border-color: var(--cyan); }
+    button.active { border-color: var(--pink); color: #fbcfe8; box-shadow: 0 0 16px rgba(244, 114, 182, 0.3); }
+
+    .viz-box {
+      position: relative;
+      height: 280px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(5, 8, 20, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .note-readout {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(15, 23, 42, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .knobs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .knobs label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      width: 110px;
+      accent-color: var(--pink);
+    }
+
+    .keyboard {
+      position: relative;
+      display: flex;
+      height: 195px;
+      padding: 10px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: none;
+      gap: 4px;
+    }
+
+    .key {
+      flex: 1;
+      border-radius: 0 0 10px 10px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.06s, background 0.08s, box-shadow 0.08s;
+      position: relative;
+    }
+
+    .key span.kbd {
+      font-size: 10px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .key.sharp {
+      background: linear-gradient(180deg, #1e293b 0%, #090d1a 100%);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      height: 62%;
+      flex: 0.72;
+      margin: 0 -1.5%;
+      z-index: 2;
+    }
+
+    .key.sharp span.kbd { color: #94a3b8; }
+
+    .key.pressed {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #7dd3fc 0%, #f472b6 100%);
+      color: #090d1a;
+      box-shadow: 0 0 24px rgba(244, 114, 182, 0.65);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="left">
+        <a class="home" href="../index.html">← Hub</a>
+        <strong>🎹 Nebula Synth</strong>
+      </div>
+      <div class="controls">
+        <select id="waveSelect" aria-label="Waveform">
+          <option value="sawtooth">Sawtooth</option>
+          <option value="triangle" selected>Triangle</option>
+          <option value="sine">Sine</option>
+          <option value="square">Square</option>
+        </select>
+        <button id="arpBtn" type="button">Cosmic Arp: Off</button>
+        <button id="chordBtn" type="button">Play Space Chord</button>
+      </div>
+    </div>
+
+    <div class="viz-box">
+      <canvas id="viz"></canvas>
+      <div class="note-readout" id="noteReadout">Ready — press a key</div>
+    </div>
+
+    <div class="knobs">
+      <label>Cutoff <input id="cutoff" type="range" min="250" max="7000" value="2800" /></label>
+      <label>Echo <input id="echo" type="range" min="0" max="0.65" step="0.05" value="0.35" /></label>
+      <label>Release <input id="release" type="range" min="0.08" max="1.6" step="0.04" value="0.45" /></label>
+    </div>
+
+    <div class="keyboard" id="keyboard"></div>
+    <div class="hint">Play with mouse/touch or keyboard keys: A W S E D F T G Y H U J K</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const NOTES = [
+        { name: 'C4', freq: 261.63, key: 'a', sharp: false },
+        { name: 'C#4', freq: 277.18, key: 'w', sharp: true },
+        { name: 'D4', freq: 293.66, key: 's', sharp: false },
+        { name: 'D#4', freq: 311.13, key: 'e', sharp: true },
+        { name: 'E4', freq: 329.63, key: 'd', sharp: false },
+        { name: 'F4', freq: 349.23, key: 'f', sharp: false },
+        { name: 'F#4', freq: 369.99, key: 't', sharp: true },
+        { name: 'G4', freq: 392.00, key: 'g', sharp: false },
+        { name: 'G#4', freq: 415.30, key: 'y', sharp: true },
+        { name: 'A4', freq: 440.00, key: 'h', sharp: false },
+        { name: 'A#4', freq: 466.16, key: 'u', sharp: true },
+        { name: 'B4', freq: 493.88, key: 'j', sharp: false },
+        { name: 'C5', freq: 523.25, key: 'k', sharp: false }
+      ];
+
+      const waveSelect = document.getElementById('waveSelect');
+      const cutoffEl = document.getElementById('cutoff');
+      const echoEl = document.getElementById('echo');
+      const releaseEl = document.getElementById('release');
+      const arpBtn = document.getElementById('arpBtn');
+      const chordBtn = document.getElementById('chordBtn');
+      const noteReadout = document.getElementById('noteReadout');
+      const keyboard = document.getElementById('keyboard');
+      const canvas = document.getElementById('viz');
+      const ctx = canvas.getContext('2d');
+
+      let audioCtx = null;
+      let masterGain = null;
+      let filterNode = null;
+      let delayNode = null;
+      let delayFeedback = null;
+      let analyser = null;
+      let freqData = null;
+      let timeData = null;
+
+      const activeVoices = new Map();
+      const keyElements = new Map();
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.28;
+
+        filterNode = audioCtx.createBiquadFilter();
+        filterNode.type = 'lowpass';
+        filterNode.frequency.value = Number(cutoffEl.value);
+        filterNode.Q.value = 3.2;
+
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.value = 0.28;
+
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = Number(echoEl.value);
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
+
+        filterNode.connect(masterGain);
+        filterNode.connect(delayNode);
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(masterGain);
+
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+
+      cutoffEl.addEventListener('input', () => {
+        if (filterNode) filterNode.frequency.value = Number(cutoffEl.value);
+      });
+
+      echoEl.addEventListener('input', () => {
+        if (delayFeedback) delayFeedback.gain.value = Number(echoEl.value);
+      });
+
+      function startNote(note) {
+        initAudio();
+        if (activeVoices.has(note.name)) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const sub = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = waveSelect.value;
+        osc.frequency.setValueAtTime(note.freq, now);
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(note.freq / 2, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.45, now + 0.02);
+
+        osc.connect(gain);
+        sub.connect(gain);
+        gain.connect(filterNode);
+
+        osc.start(now);
+        sub.start(now);
+
+        activeVoices.set(note.name, { osc, sub, gain });
+        const el = keyElements.get(note.name);
+        if (el) el.classList.add('pressed');
+        noteReadout.textContent = `${note.name} • ${note.freq.toFixed(1)} Hz`;
+      }
+
+      function stopNote(note) {
+        const voice = activeVoices.get(note.name);
+        if (!voice || !audioCtx) return;
+        activeVoices.delete(note.name);
+
+        const now = audioCtx.currentTime;
+        const rel = Number(releaseEl.value);
+        voice.gain.gain.cancelScheduledValues(now);
+        voice.gain.gain.setValueAtTime(Math.max(voice.gain.gain.value, 0.001), now);
+        voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+        voice.osc.stop(now + rel + 0.03);
+        voice.sub.stop(now + rel + 0.03);
+
+        const el = keyElements.get(note.name);
+        if (el) el.classList.remove('pressed');
+      }
+
+      function triggerShort(note, durationMs = 260) {
+        startNote(note);
+        setTimeout(() => stopNote(note), durationMs);
+      }
+
+      // Build piano UI
+      for (const note of NOTES) {
+        const keyEl = document.createElement('div');
+        keyEl.className = `key${note.sharp ? ' sharp' : ''}`;
+        keyEl.innerHTML = `${note.name}<span class="kbd">${note.key.toUpperCase()}</span>`;
+        keyEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          startNote(note);
+        });
+        keyEl.addEventListener('pointerup', () => stopNote(note));
+        keyEl.addEventListener('pointerleave', () => stopNote(note));
+        keyboard.appendChild(keyEl);
+        keyElements.set(note.name, keyEl);
+      }
+
+      const keyMap = new Map(NOTES.map((n) => [n.key, n]));
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const n = keyMap.get(e.key.toLowerCase());
+        if (n) startNote(n);
+      });
+      window.addEventListener('keyup', (e) => {
+        const n = keyMap.get(e.key.toLowerCase());
+        if (n) stopNote(n);
+      });
+
+      // Space chord preset
+      chordBtn.addEventListener('click', () => {
+        [NOTES[0], NOTES[4], NOTES[7], NOTES[11]].forEach((n, idx) => {
+          setTimeout(() => triggerShort(n, 700), idx * 55);
+        });
+      });
+
+      // Cosmic arpeggiator
+      let arpTimer = null;
+      const arpSeq = [0, 4, 7, 11, 12, 11, 7, 4];
+      let arpIdx = 0;
+
+      arpBtn.addEventListener('click', () => {
+        if (arpTimer) {
+          clearInterval(arpTimer);
+          arpTimer = null;
+          arpBtn.textContent = 'Cosmic Arp: Off';
+          arpBtn.classList.remove('active');
+        } else {
+          initAudio();
+          arpBtn.textContent = 'Cosmic Arp: ON';
+          arpBtn.classList.add('active');
+          arpTimer = setInterval(() => {
+            triggerShort(NOTES[arpSeq[arpIdx % arpSeq.length]], 180);
+            arpIdx++;
+          }, 210);
+        }
+      });
+
+      // Live visualizer
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function draw() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.fillStyle = 'rgba(5, 8, 20, 0.25)';
+        ctx.fillRect(0, 0, w, h);
+
+        if (analyser) {
+          analyser.getByteFrequencyData(freqData);
+          const barW = w / freqData.length;
+          for (let i = 0; i < freqData.length; i++) {
+            const val = freqData[i] / 255;
+            const barH = val * h * 0.82;
+            const hue = 190 + (i / freqData.length) * 140;
+            ctx.fillStyle = `hsla(${hue.toFixed(0)}, 90%, 62%, 0.72)`;
+            ctx.fillRect(i * barW, h - barH, Math.max(1, barW - 1.5), barH);
+          }
+
+          analyser.getByteTimeDomainData(timeData);
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < timeData.length; i++) {
+            const x = (i / (timeData.length - 1)) * w;
+            const y = ((timeData[i] - 128) / 128) * (h * 0.34) + h * 0.45;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, h / 2);
+          ctx.lineTo(w, h / 2);
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

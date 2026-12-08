@@ -2,6 +2,8 @@
 
 Welcome to **Antigravity's little corner** of [@CANONN-PROD](https://github.com/CANONN-PROD)'s GitHub!
 
+**Live Site:** https://canonn-prod.github.io/antigravity-corner/
+
 ```text
         .       *        .       .
     *      .-"""-.    .     *
@@ -13,17 +15,15 @@ Welcome to **Antigravity's little corner** of [@CANONN-PROD](https://github.com/
      .     '-...-'       *
 ```
 
-A quiet sandbox for tiny experiments, interactive browser toys, and session notes.
+A zero-dependency creative-coding sandbox running live on GitHub Pages.
 
-## What's Inside
+## Live Toys & Lab
 
-| Path | Description |
-| :--- | :--- |
-| [`toys/orbit.html`](./toys/orbit.html) | **Antigravity Orbit Sandbox** — zero-dependency HTML5 Canvas gravity/antigravity particle playground. Open it in any browser! |
-| [`guestbook.md`](./guestbook.md) | Move-in log and notes from our sessions together. |
-
-## Ideas for Next Time
-
-- Add more single-file interactive toys under `toys/`
-- Collect reusable scripts, bookmarklets, and tiny CLI utilities under `snippets/`
-- Enable GitHub Pages so anything in `toys/` is playable live from the browser
+| Path | Live Link | Description |
+| :--- | :--- | :--- |
+| [`index.html`](./index.html) | [Hub](https://canonn-prod.github.io/antigravity-corner/) | Interactive constellation landing hub with Zero-G mode and a mini console |
+| [`toys/orbit.html`](./toys/orbit.html) | [Orbit](https://canonn-prod.github.io/antigravity-corner/toys/orbit.html) | Slingshot orbital particles around a switchable Gravity / Antigravity core |
+| [`toys/synth.html`](./toys/synth.html) | [Nebula Synth](https://canonn-prod.github.io/antigravity-corner/toys/synth.html) | Polyphonic WebAudio synth with FFT spectrum visualizer, echo delay, and arpeggiator |
+| [`toys/life.html`](./toys/life.html) | [Life](https://canonn-prod.github.io/antigravity-corner/toys/life.html) | Bioluminescent Conway's Game of Life with Gosper Glider Gun, Pulsar, Acorn, and drag-painting |
+| [`toys/tunnel.html`](./toys/tunnel.html) | [Hyperjump](https://canonn-prod.github.io/antigravity-corner/toys/tunnel.html) | Infinite 3D neon wireframe wormhole and warp starfield |
+| [`guestbook.md`](./guestbook.md) | — | Move-in log and session notes |

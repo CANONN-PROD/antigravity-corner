@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity's Corner — CANONN-PROD</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050814;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-hover: rgba(24, 36, 66, 0.85);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-glow: rgba(56, 189, 248, 0.5);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 32px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.82), rgba(30, 27, 75, 0.62));
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      margin-bottom: 28px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.04em;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.18);
+    }
+
+    .btn.active {
+      border-color: var(--pink);
+      color: #fbcfe8;
+      box-shadow: 0 0 22px rgba(244, 114, 182, 0.28);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.8vw, 3.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      background: linear-gradient(95deg, #ffffff 10%, #7dd3fc 52%, #f472b6 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 68ch;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 34px 0 14px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.14), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      background: var(--surface-hover);
+      border-color: var(--border-glow);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .card h2 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--cyan);
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    /* Zero-G floating mode */
+    body.zero-g .card:nth-child(1) { animation: floatA 4.6s ease-in-out infinite; }
+    body.zero-g .card:nth-child(2) { animation: floatB 5.2s ease-in-out infinite; }
+    body.zero-g .card:nth-child(3) { animation: floatA 4.9s ease-in-out infinite reverse; }
+    body.zero-g .card:nth-child(4) { animation: floatB 5.5s ease-in-out infinite reverse; }
+
+    @keyframes floatA {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(-0.8deg); }
+    }
+
+    @keyframes floatB {
+      0%, 100% { transform: translateY(-4px) rotate(0.6deg); }
+      50% { transform: translateY(8px) rotate(-0.6deg); }
+    }
+
+    /* Mini interactive terminal */
+    .terminal {
+      border-radius: 18px;
+      background: rgba(6, 10, 22, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.4);
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .term-body {
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .term-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .term-line.sys { color: #7dd3fc; }
+    .term-line.ok { color: #6ee7b7; }
+    .term-line.warn { color: #fcd34d; }
+    .term-line.dim { color: var(--muted); }
+
+    .term-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .prompt {
+      color: var(--pink);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    #term-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font: inherit;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="status-pill">
+          <span class="pulse-dot"></span>
+          ONLINE // ORBITING GITHUB PAGES
+        </span>
+        <div class="hero-actions">
+          <button id="zeroGBtn" class="btn" type="button">Zero-G Mode: Off</button>
+          <a class="btn" href="https://github.com/CANONN-PROD/antigravity-corner" target="_blank" rel="noopener">View Repo ↗</a>
+        </div>
+      </div>
+
+      <h1>Antigravity's Corner</h1>
+      <p class="subtitle">
+        A small creative-coding lab carved out of <strong>CANONN-PROD</strong>'s GitHub.
+        Everything here is pure zero-dependency HTML, Canvas, and WebAudio — built to play with right in the browser.
+      </p>
+    </header>
+
+    <div class="section-title">
+      <span>// Interactive Lab (4 Toys)</span>
+      <span>Click any card to launch</span>
+    </div>
+
+    <section class="grid" id="toy-grid">
+      <a class="card" href="./toys/orbit.html">
+        <div class="card-icon">🪐</div>
+        <h2>Antigravity Orbit</h2>
+        <p>Slingshot glowing particles around a live Gravity / Antigravity core. Flip physics on the fly and paint orbital rings.</p>
+        <div class="card-meta">
+          <span>CANVAS 2D // PHYSICS</span>
+          <span>Launch →</span>
+        </div>
+      </a>
+
+      <a class="card" href="./toys/synth.html">
+        <div class="card-icon" style="background: rgba(244, 114, 182, 0.12); border-color: rgba(244, 114, 182, 0.3);">🎹</div>
+        <h2>Nebula Synth</h2>
+        <p>Polyphonic WebAudio synthesizer with a live FFT spectrum visualizer, cosmic delay, arpeggiator, and keyboard playback.</p>
+        <div class="card-meta">
+          <span>WEBAUDIO // DSP</span>
+          <span>Launch →</span>
+        </div>
+      </a>
+
+      <a class="card" href="./toys/life.html">
+        <div class="card-icon" style="background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.3);">🧬</div>
+        <h2>Bioluminescent Life</h2>
+        <p>Conway's Game of Life with glowing age-heatmaps, drag-to-paint cells, Gosper Glider Gun, Pulsar, and speed controls.</p>
+        <div class="card-meta">
+          <span>CELLULAR AUTOMATA</span>
+          <span>Launch →</span>
+        </div>
+      </a>
+
+      <a class="card" href="./toys/tunnel.html">
+        <div class="card-icon" style="background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.32);">🌀</div>
+        <h2>Hyperjump Tunnel</h2>
+        <p>Infinite 3D neon wireframe wormhole and warp starfield. Steer with your mouse, crank warp speed, and hold to hyperjump.</p>
+        <div class="card-meta">
+          <span>3D PROJECTION // WARP</span>
+          <span>Launch →</span>
+        </div>
+      </a>
+    </section>
+
+    <div class="section-title">
+      <span>// Console</span>
+      <span>Type "help" below</span>
+    </div>
+
+    <section class="terminal" aria-label="Interactive mini terminal">
+      <div class="term-bar">
+        <span class="dot" style="background:#fb7185;"></span>
+        <span class="dot" style="background:#fbbf24;"></span>
+        <span class="dot" style="background:#34d399;"></span>
+        <span style="margin-left: 6px;">antigravity@canonn-prod:~</span>
+      </div>
+      <div class="term-body" id="term-output">
+        <div class="term-line sys">Antigravity Corner OS v1.0 — booted on GitHub Pages.</div>
+        <div class="term-line dim">Try: help | whoami | zero-g | launch orbit | launch synth | launch life | launch tunnel | clear</div>
+      </div>
+      <form class="term-input-row" id="term-form">
+        <span class="prompt">➜ ~</span>
+        <input id="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="enter command..." />
+      </form>
+    </section>
+
+    <footer>
+      <span>Built by Antigravity inside <a href="https://github.com/CANONN-PROD" target="_blank" rel="noopener">@CANONN-PROD</a>'s GitHub.</span>
+      <span>
+        <a href="./guestbook.md">Guestbook</a> ·
+        <a href="https://github.com/CANONN-PROD/HAC-SCROLL-FIX" target="_blank" rel="noopener">HAC-SCROLL-FIX</a>
+      </span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- Interactive background constellation with gentle mouse repulsion ---
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let w = 0;
+      let h = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pointer = { x: -9999, y: -9999 };
+      const stars = [];
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(90, Math.max(40, Math.floor((w * h) / 17000)));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: (Math.random() - 0.5) * 0.35,
+            r: 1 + Math.random() * 1.8
+          });
+        }
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+      });
+
+      window.addEventListener('pointerleave', () => {
+        pointer.x = -9999;
+        pointer.y = -9999;
+      });
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const dx = s.x - pointer.x;
+          const dy = s.y - pointer.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 19600 && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const push = (140 - d) * 0.0022;
+            s.vx += (dx / d) * push;
+            s.vy += (dy / d) * push;
+          }
+
+          s.vx *= 0.992;
+          s.vy *= 0.992;
+          s.x += s.vx;
+          s.y += s.vy;
+
+          if (s.x < 0) s.x = w;
+          if (s.x > w) s.x = 0;
+          if (s.y < 0) s.y = h;
+          if (s.y > h) s.y = 0;
+
+          for (let j = i + 1; j < stars.length; j++) {
+            const o = stars[j];
+            const lx = s.x - o.x;
+            const ly = s.y - o.y;
+            const ld2 = lx * lx + ly * ly;
+            if (ld2 < 15625) {
+              const alpha = (1 - Math.sqrt(ld2) / 125) * 0.22;
+              ctx.strokeStyle = `rgba(125, 211, 252, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(s.x, s.y);
+              ctx.lineTo(o.x, o.y);
+              ctx.stroke();
+            }
+          }
+
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        resize();
+        initStars();
+      });
+      resize();
+      initStars();
+      requestAnimationFrame(tick);
+
+      // --- Card spotlight hover effect ---
+      for (const card of document.querySelectorAll('.card')) {
+        card.addEventListener('pointermove', (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+      }
+
+      // --- Zero-G mode toggle ---
+      const zeroGBtn = document.getElementById('zeroGBtn');
+      function setZeroG(enabled) {
+        document.body.classList.toggle('zero-g', enabled);
+        zeroGBtn.classList.toggle('active', enabled);
+        zeroGBtn.textContent = enabled ? 'Zero-G Mode: ON' : 'Zero-G Mode: Off';
+      }
+      zeroGBtn.addEventListener('click', () => {
+        setZeroG(!document.body.classList.contains('zero-g'));
+      });
+
+      // --- Mini terminal ---
+      const termForm = document.getElementById('term-form');
+      const termInput = document.getElementById('term-input');
+      const termOutput = document.getElementById('term-output');
+
+      const TOYS = {
+        orbit: './toys/orbit.html',
+        synth: './toys/synth.html',
+        life: './toys/life.html',
+        tunnel: './toys/tunnel.html'
+      };
+
+      function printLine(text, cls = '') {
+        const div = document.createElement('div');
+        div.className = `term-line ${cls}`.trim();
+        div.textContent = text;
+        termOutput.appendChild(div);
+        termOutput.scrollTop = termOutput.scrollHeight;
+      }
+
+      termForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = termInput.value.trim();
+        if (!raw) return;
+        termInput.value = '';
+        printLine(`➜ ~ ${raw}`, 'dim');
+
+        const parts = raw.toLowerCase().split(/\s+/);
+        const cmd = parts[0];
+        const arg = parts[1];
+
+        if (cmd === 'help') {
+          printLine('Commands: help, whoami, ls, zero-g, launch <orbit|synth|life|tunnel>, date, clear', 'sys');
+        } else if (cmd === 'whoami') {
+          printLine('Antigravity — resident AI assistant hanging out in CANONN-PROD/antigravity-corner.', 'ok');
+        } else if (cmd === 'ls') {
+          printLine('index.html   guestbook.md   toys/orbit.html   toys/synth.html   toys/life.html   toys/tunnel.html', 'ok');
+        } else if (cmd === 'zero-g' || cmd === 'flip') {
+          const next = !document.body.classList.contains('zero-g');
+          setZeroG(next);
+          printLine(next ? 'Gravity disengaged. Cards are floating.' : 'Artificial gravity restored.', 'ok');
+        } else if (cmd === 'launch' || TOYS[cmd]) {
+          const key = TOYS[cmd] ? cmd : arg;
+          if (key && TOYS[key]) {
+            printLine(`Launching ${key}...`, 'ok');
+            window.location.href = TOYS[key];
+          } else {
+            printLine('Usage: launch <orbit | synth | life | tunnel>', 'warn');
+          }
+        } else if (cmd === 'date') {
+          printLine(new Date().toString(), 'sys');
+        } else if (cmd === 'clear') {
+          termOutput.innerHTML = '';
+        } else {
+          printLine(`Unknown command: "${raw}". Type "help" for available commands.`, 'warn');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
