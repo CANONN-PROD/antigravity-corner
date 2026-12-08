@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon 3D Raycaster Maze — Antigravity's Corner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #040712;
+      --panel: rgba(15, 23, 42, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    canvas#view {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas#minimap {
+      position: fixed;
+      top: 66px;
+      right: 14px;
+      width: 156px;
+      height: 156px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(4, 7, 18, 0.86);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    canvas#minimap.hidden { display: none; }
+
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: fit-content;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .home {
+      text-decoration: none;
+      color: var(--cyan);
+      font-weight: 600;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--cyan); }
+    button.active { border-color: var(--emerald); color: #a7f3d0; }
+
+    .stat {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .banner {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(4, 7, 18, 0.72);
+      backdrop-filter: blur(6px);
+      text-align: center;
+    }
+
+    .banner.show { display: flex; }
+    .banner h2 { font-size: 2rem; color: #fde047; }
+    .banner p { color: var(--muted); }
+
+    .touch-pad {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 42px);
+      gap: 5px;
+      user-select: none;
+    }
+
+    .touch-pad button {
+      font-size: 16px;
+      padding: 0;
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <canvas id="minimap" width="156" height="156"></canvas>
+
+  <div class="hud">
+    <a class="home" href="../index.html">← Hub</a>
+    <strong>🧱 3D Raycaster</strong>
+    <button id="mapBtn" class="active" type="button">Map (M)</button>
+    <button id="newBtn" type="button">New Maze</button>
+    <span class="stat" id="timerEl">0.0s</span>
+    <span class="stat" style="color: var(--emerald);" id="winsEl">Escapes: 0</span>
+  </div>
+
+  <div class="banner" id="winBanner">
+    <h2>Portal Reached!</h2>
+    <p id="winText">Escaped in 0.0s</p>
+    <button id="nextBtn" class="active" type="button" style="padding: 10px 20px; font-size: 14px;">Generate Next Maze</button>
+  </div>
+
+  <div class="touch-pad" aria-label="Touch movement controls">
+    <div></div>
+    <button data-key="w" type="button">▲</button>
+    <div></div>
+    <button data-key="a" type="button">↺</button>
+    <button data-key="s" type="button">▼</button>
+    <button data-key="d" type="button">↻</button>
+  </div>
+
+  <div class="hint">W/S or ↑/↓ to walk • A/D or ←/→ (or drag) to turn • Find the golden portal!</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const view = document.getElementById('view');
+      const ctx = view.getContext('2d');
+      const minimap = document.getElementById('minimap');
+      const mctx = minimap.getContext('2d');
+      const mapBtn = document.getElementById('mapBtn');
+      const newBtn = document.getElementById('newBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const timerEl = document.getElementById('timerEl');
+      const winsEl = document.getElementById('winsEl');
+      const winBanner = document.getElementById('winBanner');
+      const winText = document.getElementById('winText');
+
+      const SIZE = 13; // Odd dimensions for DFS maze
+      let map = [];
+      let goal = { x: SIZE - 1.5, y: SIZE - 1.5 };
+      const player = { x: 1.5, y: 1.5, angle: 0 };
+      const keys = new Set();
+
+      let width = 0;
+      let height = 0;
+      let startTime = performance.now();
+      let escaped = false;
+      let wins = 0;
+      let dragX = null;
+
+      function generateMaze() {
+        map = Array.from({ length: SIZE }, () => Array(SIZE).fill(1));
+        const stack = [[1, 1]];
+        map[1][1] = 0;
+
+        while (stack.length > 0) {
+          const [cx, cy] = stack[stack.length - 1];
+          const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+          for (let i = dirs.length - 1; i > 0; i--) {
+            const j = (Math.random() * (i + 1)) | 0;
+            [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+          }
+          let carved = false;
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (nx > 0 && ny > 0 && nx < SIZE - 1 && ny < SIZE - 1 && map[ny][nx] === 1) {
+              map[cy + dy / 2][cx + dx / 2] = 0;
+              map[ny][nx] = 0;
+              stack.push([nx, ny]);
+              carved = true;
+              break;
+            }
+          }
+          if (!carved) stack.pop();
+        }
+
+        // Assign neon wall palette variants (1=cyan, 2=pink, 3=violet)
+        for (let y = 0; y < SIZE; y++) {
+          for (let x = 0; x < SIZE; x++) {
+            if (map[y][x] === 1) {
+              map[y][x] = ((x + y) % 3) + 1;
+            }
+          }
+        }
+
+        player.x = 1.5;
+        player.y = 1.5;
+        player.angle = map[1][2] === 0 ? 0 : Math.PI / 2;
+        goal = { x: SIZE - 1.5, y: SIZE - 1.5 };
+        escaped = false;
+        startTime = performance.now();
+        winBanner.classList.remove('show');
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        view.width = width;
+        view.height = height;
+      }
+
+      function isWall(x, y) {
+        const mx = Math.floor(x);
+        const my = Math.floor(y);
+        if (mx < 0 || my < 0 || mx >= SIZE || my >= SIZE) return true;
+        return map[my][mx] > 0;
+      }
+
+      function update(dt) {
+        if (escaped) return;
+
+        const rotSpeed = 2.4 * dt;
+        const moveSpeed = 3.1 * dt;
+        if (keys.has('a') || keys.has('arrowleft')) player.angle -= rotSpeed;
+        if (keys.has('d') || keys.has('arrowright')) player.angle += rotSpeed;
+
+        let step = 0;
+        if (keys.has('w') || keys.has('arrowup')) step += moveSpeed;
+        if (keys.has('s') || keys.has('arrowdown')) step -= moveSpeed;
+
+        if (step !== 0) {
+          const nx = player.x + Math.cos(player.angle) * step;
+          const ny = player.y + Math.sin(player.angle) * step;
+          const pad = 0.22;
+          if (!isWall(nx + Math.sign(nx - player.x) * pad, player.y)) player.x = nx;
+          if (!isWall(player.x, ny + Math.sign(ny - player.y) * pad)) player.y = ny;
+        }
+
+        const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+        timerEl.textContent = `${elapsed}s`;
+
+        const distGoal = Math.hypot(player.x - goal.x, player.y - goal.y);
+        if (distGoal < 0.55) {
+          escaped = true;
+          wins++;
+          winsEl.textContent = `Escapes: ${wins}`;
+          winText.textContent = `Escaped in ${elapsed}s!`;
+          winBanner.classList.add('show');
+        }
+      }
+
+      function render3D(now) {
+        // Sky / ceiling & floor gradient
+        const ceilGrad = ctx.createLinearGradient(0, 0, 0, height / 2);
+        ceilGrad.addColorStop(0, '#040614');
+        ceilGrad.addColorStop(1, '#111b3b');
+        ctx.fillStyle = ceilGrad;
+        ctx.fillRect(0, 0, width, height / 2);
+
+        const floorGrad = ctx.createLinearGradient(0, height / 2, 0, height);
+        floorGrad.addColorStop(0, '#0b1022');
+        floorGrad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, height / 2, width, height / 2);
+
+        const fov = Math.PI / 3;
+        const rayStep = Math.max(2, Math.floor(width / 320));
+        const zBuffer = new Float32Array(Math.ceil(width / rayStep));
+        const WALL_HUES = [0, 198, 324, 262];
+
+        for (let col = 0, idx = 0; col < width; col += rayStep, idx++) {
+          const camX = (col / width) - 0.5;
+          const rayAngle = player.angle + camX * fov;
+          const rayDirX = Math.cos(rayAngle);
+          const rayDirY = Math.sin(rayAngle);
+
+          let mapX = Math.floor(player.x);
+          let mapY = Math.floor(player.y);
+
+          const deltaDistX = Math.abs(1 / (rayDirX || 1e-6));
+          const deltaDistY = Math.abs(1 / (rayDirY || 1e-6));
+
+          let stepX, sideDistX;
+          if (rayDirX < 0) {
+            stepX = -1;
+            sideDistX = (player.x - mapX) * deltaDistX;
+          } else {
+            stepX = 1;
+            sideDistX = (mapX + 1.0 - player.x) * deltaDistX;
+          }
+
+          let stepY, sideDistY;
+          if (rayDirY < 0) {
+            stepY = -1;
+            sideDistY = (player.y - mapY) * deltaDistY;
+          } else {
+            stepY = 1;
+            sideDistY = (mapY + 1.0 - player.y) * deltaDistY;
+          }
+
+          let hit = 0;
+          let side = 0;
+          let guard = 0;
+          while (!hit && guard++ < 48) {
+            if (sideDistX < sideDistY) {
+              sideDistX += deltaDistX;
+              mapX += stepX;
+              side = 0;
+            } else {
+              sideDistY += deltaDistY;
+              mapY += stepY;
+              side = 1;
+            }
+            if (mapX < 0 || mapY < 0 || mapX >= SIZE || mapY >= SIZE) {
+              hit = 1;
+            } else if (map[mapY][mapX] > 0) {
+              hit = map[mapY][mapX];
+            }
+          }
+
+          const rawDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
+          const perpDist = Math.max(0.08, rawDist * Math.cos(rayAngle - player.angle));
+          zBuffer[idx] = perpDist;
+
+          const sliceH = Math.min(height * 2, height / perpDist);
+          const top = (height - sliceH) / 2;
+          const shade = Math.max(0.14, Math.min(1, 1.15 - perpDist / 9.5)) * (side === 1 ? 0.72 : 1);
+          const hue = WALL_HUES[hit] || 198;
+          const light = Math.floor(14 + shade * 46);
+          ctx.fillStyle = `hsl(${hue}, 82%, ${light}%)`;
+          ctx.fillRect(col, top, rayStep + 0.5, sliceH);
+
+          // Glowing neon top/bottom trim
+          ctx.fillStyle = `hsla(${hue}, 95%, 72%, ${(shade * 0.85).toFixed(2)})`;
+          ctx.fillRect(col, top, rayStep + 0.5, Math.max(1.5, sliceH * 0.02));
+          ctx.fillRect(col, top + sliceH - Math.max(1.5, sliceH * 0.02), rayStep + 0.5, Math.max(1.5, sliceH * 0.02));
+        }
+
+        // Draw golden exit portal sprite if visible in front of player
+        const dx = goal.x - player.x;
+        const dy = goal.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        let relAng = Math.atan2(dy, dx) - player.angle;
+        while (relAng > Math.PI) relAng -= Math.PI * 2;
+        while (relAng < -Math.PI) relAng += Math.PI * 2;
+
+        if (Math.abs(relAng) < fov * 0.65 && dist > 0.15) {
+          const screenX = (0.5 + relAng / fov) * width;
+          const colIdx = Math.floor(screenX / rayStep);
+          if (colIdx >= 0 && colIdx < zBuffer.length && dist < zBuffer[colIdx]) {
+            const sprH = Math.min(height, (height / dist) * 0.72);
+            const bob = Math.sin(now * 0.005) * (sprH * 0.06);
+            const cy = height / 2 + bob;
+            const r = sprH * 0.32;
+            const g = ctx.createRadialGradient(screenX, cy, r * 0.1, screenX, cy, r * 1.4);
+            g.addColorStop(0, 'rgba(254, 240, 138, 0.98)');
+            g.addColorStop(0.5, 'rgba(251, 191, 36, 0.65)');
+            g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(screenX, cy, r * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function renderMinimap() {
+        if (minimap.classList.contains('hidden')) return;
+        const cell = minimap.width / SIZE;
+        mctx.fillStyle = '#050814';
+        mctx.fillRect(0, 0, minimap.width, minimap.height);
+
+        for (let y = 0; y < SIZE; y++) {
+          for (let x = 0; x < SIZE; x++) {
+            if (map[y][x] > 0) {
+              mctx.fillStyle = '#334155';
+              mctx.fillRect(x * cell, y * cell, cell - 0.5, cell - 0.5);
+            }
+          }
+        }
+
+        // Goal dot
+        mctx.fillStyle = '#fbbf24';
+        mctx.beginPath();
+        mctx.arc(goal.x * cell, goal.y * cell, cell * 0.34, 0, Math.PI * 2);
+        mctx.fill();
+
+        // Player & look ray
+        mctx.strokeStyle = '#38bdf8';
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.moveTo(player.x * cell, player.y * cell);
+        mctx.lineTo((player.x + Math.cos(player.angle) * 1.1) * cell, (player.y + Math.sin(player.angle) * 1.1) * cell);
+        mctx.stroke();
+
+        mctx.fillStyle = '#34d399';
+        mctx.beginPath();
+        mctx.arc(player.x * cell, player.y * cell, cell * 0.28, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        render3D(ts);
+        renderMinimap();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) {
+          e.preventDefault();
+          keys.add(k);
+        } else if (k === 'm') {
+          minimap.classList.toggle('hidden');
+          mapBtn.classList.toggle('active', !minimap.classList.contains('hidden'));
+        }
+      });
+      window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+      document.querySelectorAll('.touch-pad button').forEach((btn) => {
+        const k = btn.dataset.key;
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(k); });
+        btn.addEventListener('pointerup', () => keys.delete(k));
+        btn.addEventListener('pointerleave', () => keys.delete(k));
+      });
+
+      view.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
+      window.addEventListener('pointermove', (e) => {
+        if (dragX === null) return;
+        player.angle += (e.clientX - dragX) * 0.006;
+        dragX = e.clientX;
+      });
+      window.addEventListener('pointerup', () => { dragX = null; });
+
+      mapBtn.addEventListener('click', () => {
+        minimap.classList.toggle('hidden');
+        mapBtn.classList.toggle('active', !minimap.classList.contains('hidden'));
+      });
+      newBtn.addEventListener('click', generateMaze);
+      nextBtn.addEventListener('click', generateMaze);
+
+      window.addEventListener('resize', resize);
+      resize();
+      generateMaze();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

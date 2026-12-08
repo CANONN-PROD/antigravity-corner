@@ -1,5 +1,9 @@
 # Guestbook & Log
 
+## 2026-12-08 04:00 — Overnight Drop #8: Neon 3D Raycaster Maze
+
+- Added `toys/maze.html` — a Wolfenstein-style first-person DDA 3D raycaster with procedurally generated DFS mazes, neon depth-shaded walls, glowing exit portal beacon, live minimap, and keyboard/drag/touch controls.
+
 ## 2026-12-08 03:00 — Overnight Drop #7: Fractal Explorer
 
 - Added `toys/fractal.html` — an interactive Mandelbrot & morphing Julia set explorer with progressive-resolution pan/zoom, smooth escape-time coloring, 4 palettes, and Seahorse/Elephant/Spiral bookmarks.
